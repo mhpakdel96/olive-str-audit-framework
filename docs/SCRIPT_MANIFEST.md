@@ -1,6 +1,6 @@
 # Manuscript Analysis Script Manifest (Phases 0-7)
 
-Complete inventory of analysis, auditing, and visualization scripts used to generate all results, figures, and tables in the accompanying *Olea europaea* STR-GWAS manuscript.
+Complete inventory of analysis, auditing, table-generation, and figure-rendering scripts used to produce all results in the accompanying *Olea europaea* STR-GWAS manuscript.
 
 | Phase / Directory | Script | Type |
 |---|---|---|
