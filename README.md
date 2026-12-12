@@ -1,35 +1,113 @@
-# Olive STR-GWAS Auditing and Genomic Prediction Benchmarking Framework
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![DOI](https://img.shields.io/badge/Zenodo-DOI_Pending-lightgrey.svg)](#citation)
+# Olive STR-GWAS Auditing & Genomic Prediction Benchmarking Framework
 
-Reproducible auditing workflow, synthetic toy dataset, and manuscript figure/table generation scripts accompanying our *GigaScience* study on short-read short tandem repeats (STRs) versus SNPs for olive (*Olea europaea* L.) fatty acid composition.
+**A reproducible five-stage auditing funnel for short-read short tandem repeat (STR) GWAS and genomic prediction in fragmented plant genomes**
 
-## Overview of the Uniform Auditing Funnel
-Short-read STR-GWAS in fragmented plant genomes is vulnerable to sequencing-depth artifacts and unplaced-scaffold trans-tagging. This framework applies five uniform, reproducible gates to every discovery locus:
-1. **Per-call Depth QC (DP >= 5 primary):** Masks individual calls below depth threshold, requires missingness <= 20% and >= 5 minor-allele carriers; locus-mean imputation is used for GRM construction.
-2. **Multi-Trait LOCO-GLS & Effective Tests (M_eff):** Exact leave-one-chromosome-out mixed-model GWAS across correlated traits with Li-Ji (M_eff) and strict Nyholt FDR control.
-3. **Genome-Wide Cis/Trans SNP Tagging Audit:** Computes maximum r^2 against all SNPs on the same contig and on all other contigs; loci with max r^2_other >= 0.50 are flagged as trans-tagged (rendering in-window SuSiE PIPs invalid).
-4. **Multi-Depth Sensitivity Audit (DP >= 8, DP >= 10):** Verifies persistence (>= 5 carriers and P < 1e-4) at stricter per-call depth cutoffs.
-5. **Genomic Prediction Equivalence Benchmark:** Evaluates GBLUP CV1 accuracy with paired bootstrap 95% confidence intervals against a TOST equivalence margin of +/-0.05.
+[![Audit Framework CI](https://github.com/mhpakdel96/olive-str-audit-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/mhpakdel96/olive-str-audit-framework/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](environment.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Zenodo DOI](https://img.shields.io/badge/Zenodo-DOI_Pending-blue.svg)](#citation)
 
-## Quickstart (< 5 seconds on Toy Data)
+</div>
 
-    conda env create -f environment.yml
-    conda activate olive-str-audit
-    bash tests/run_smoke_test.sh
+---
 
-The smoke test plants three known scenarios into a synthetic dataset (N=60, 180 STRs, 600 SNPs, 4 traits):
-* `1:22000` — true depth-robust STR (`Survives_All_Audit_Rules`)
-* `2:22000` — low-depth artifact (`Excluded_DepthSensitive_DP8`)
-* `SCAF_UNPLACED:12000` — unplaced scaffold trans-tagged by Chr1 (`Excluded_TransTagged_InvalidPIP`)
+## Overview
+
+Short-read STR genotyping in heterozygous, scaffold-rich plant assemblies such as olive (*Olea europaea* L., `OE9`) suffers from two major sources of false positives: **low per-call sequencing depth artifacts** and **trans-contig SNP tagging** (including unplaced scaffolds physically linked to chromosomal QTLs), which invalidate standard in-window statistical fine-mapping (`SuSiE`).
+
+This repository provides:
+1. **A standalone, reusable CLI framework** (`workflow/str_gwas_audit_framework.py`) that applies a uniform five-stage auditing funnel and genomic prediction equivalence benchmark (`TOST +/-0.05`) to any STR + SNP dataset.
+2. **The complete analytical codebase** (`manuscript_analysis/`) and figure/table generation pipelines (`scripts_manuscript/`) for our *GigaScience* study evaluating 77,883 depth-filtered STRs against 639,796 LD-pruned SNPs across 24 olive oil fatty acid traits (`N = 96`, 3 harvest years).
+
+<p align="center">
+  <img src="docs/assets/fig2_audit_funnel.png" alt="Systematic STR-GWAS Auditing Funnel and Uniform Audit Matrix" width="92%">
+  <br>
+  <em><b>Figure 2 (Overview):</b> Systematic genome-wide STR-GWAS auditing funnel (Primary DP &ge; 5 vs. Unfiltered DP &ge; 1 sensitivity) and uniform locus-level audit matrix across all 9 primary discovery loci.</em>
+</p>
+
+---
+
+## The Five-Stage Uniform Auditing Funnel
+
+| Stage | Gate / Criterion | Purpose | Key Outcome in *Olea europaea* (`N = 96`) |
+| :---: | :--- | :--- | :--- |
+| **1** | **Per-Call Depth QC** (`DP >= 5`, miss <= 20%, carriers >= 5) | Eliminates low-depth stutter/dropout calls before association testing | `139,556 -> 77,883` testable STRs (`55.8%`); `K_SNP` vs `K_STR_DP5` *r* = 0.9722 |
+| **2** | **Multi-Trait LOCO-GLS** (Li-Ji *M*_eff = 6.06; Nyholt 15.09) | Exact mixed-model scan across correlated traits with population structure control | `9` unique discovery loci at Li-Ji FDR (`0` survive strict Nyholt + all rules) |
+| **3** | **Genome-Wide Cis/Trans Tagging** (max *r*<sup>2</sup>_other < 0.50) | Flags distant/unplaced-scaffold SNP proxies that invalidate in-window `SuSiE PIP` | `5/9` excluded as trans-tagged; proved `CACTIH010007315.1` links to Chr19 `16-18 Mb` (*KAS*) |
+| **4** | **Multi-Depth & Multi-Year Audit** (`DP >= 8/10`, *C* >= 5, *P* < 10<sup>-4</sup>) | Verifies robustness to stricter depth cutoffs and 3-year REML consistency (2022-2024) | `3` loci survive `DP >= 8` (`2` also survive `DP >= 10`); all `3` consistent across 3 years |
+| **5** | **Genomic Prediction Benchmark** (`GBLUP`, `TOST +/-0.05`) | Tests whether STRs match or exceed dense SNPs in `CV1`, `CV00`, `CV0`, and `LOCO-Cluster` | **24/24** traits statistically equivalent in `CV1` (`N <= 96` & `Panel90`) and **8/8** in `CV00` using **8.21x fewer** markers |
+
+> **Targeted Lipid Pathway Summary (73 Pre-Specified Fruit-Expressed Genes, +/-50 kb):** The matched SNP scan (`85,518` SNPs) identified **11** lipid genes at Li-Ji FDR (including *ENR*, *KAS*, and two *FAD2* paralogs), whereas the STR panel (`567` `DP >= 5` STRs) identified **3** candidate association regions (*KAS*, *ACCase*, *DGAT1*), demonstrating complementary rather than superior locus discovery.
+
+---
+
+## Quickstart (< 5 Seconds on Toy Data)
+
+```bash
+# 1. Clone repository and create environment
+git clone [https://github.com/mhpakdel96/olive-str-audit-framework.git](https://github.com/mhpakdel96/olive-str-audit-framework.git)
+cd olive-str-audit-framework
+conda env create -f environment.yml
+conda activate olive-str-audit
+
+# 2. Run end-to-end verification on synthetic data (3 planted audit scenarios)
+bash tests/run_smoke_test.sh
+```
+
+### Running the CLI Framework on Your Own Dataset
+
+```bash
+python workflow/str_gwas_audit_framework.py \
+  --str-geno path/to/str_dosage.csv \
+  --str-dp   path/to/str_percall_dp.csv \
+  --str-info path/to/str_metadata.csv \
+  --snp-geno path/to/snp_dosage.csv \
+  --snp-info path/to/snp_metadata.csv \
+  --pheno    path/to/phenotypes.csv \
+  --out-dir  results/audit_run \
+  --min-dp 5 --max-miss 0.20 --min-carriers 5 --trans-r2 0.50 --gp-repeats 20
+```
+
+---
 
 ## Repository Structure
-* `workflow/str_gwas_audit_framework.py` — Standalone CLI auditing & GP benchmarking pipeline.
-* `toy_data/` — Synthetic dataset generator and pre-generated toy CSVs.
-* `tests/run_smoke_test.sh` — End-to-end verification script.
-* `scripts_manuscript/` — Publication figure (Fig 1–6, Fig S1–S5) and table (Table 1–3, Additional Files S1–S7) generation scripts.
-* `environment.yml` — Reproducible Conda environment specification.
+
+```text
+olive-str-audit-framework/
+├── .github/workflows/ci.yml               # Automated CI running smoke test on every push
+├── workflow/
+│   └── str_gwas_audit_framework.py        # Standalone 5-stage CLI auditing & GP pipeline
+├── toy_data/
+│   ├── generate_toy_data.py               # Synthetic data generator (3 planted audit cases)
+│   └── toy_*.csv                          # Pre-generated toy matrices (N = 60)
+├── tests/
+│   └── run_smoke_test.sh                  # End-to-end smoke test script
+├── manuscript_analysis/                   # Full Phase 0-7 olive study analysis scripts
+├── scripts_manuscript/                    # Publication figure (Fig 1-6, S1-S5) & table scripts
+├── docs/
+│   ├── REPRODUCIBILITY.md                 # Track A (CLI) & Track B (Full manuscript) guide
+│   ├── SCRIPT_MANIFEST.md                 # Complete inventory of Phase 0-7 scripts
+│   └── assets/fig2_audit_funnel.png       # Visual overview figure
+├── environment.yml                        # Reproducible Conda environment
+├── CITATION.cff                           # Machine-readable citation metadata
+└── LICENSE                                # MIT License
+```
+
+---
+
+## Reproducibility & Data Availability
+
+- **Framework Verification (Track A):** Fully self-contained and continuously verified via GitHub Actions CI.
+- **Full Manuscript Reproduction (Track B):** Complete phase-by-phase scripts are provided in [`manuscript_analysis/`](manuscript_analysis/) and indexed in [`docs/SCRIPT_MANIFEST.md`](docs/SCRIPT_MANIFEST.md). Detailed data placement and execution instructions are documented in [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md).
+
+---
 
 ## Citation
-Please see `CITATION.cff`. A permanent Zenodo archive DOI will be minted upon GitHub release prior to publication.
+
+If you use this auditing framework or any part of the analysis pipeline, please cite the repository (`CITATION.cff`) and the accompanying *GigaScience* manuscript (DOI to be added upon Zenodo release and journal publication).
+
+## License
+
+This project is released under the [MIT License](LICENSE).
