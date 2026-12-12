@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this auditing framework or scripts, please cite the associated GigaScience manuscript and Zenodo archive."
+title: "Olive STR-GWAS Auditing and Genomic Prediction Benchmarking Framework"
+version: "1.0.0"
+date-released: "2026-12-12"
+license: "MIT"
+keywords:
+  - short tandem repeats
+  - GWAS auditing
+  - genomic prediction
+  - Olea europaea
+  - fatty acid composition
+  - reproducible workflow
