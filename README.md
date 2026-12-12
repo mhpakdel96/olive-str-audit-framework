@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-4A6B4E.svg)](LICENSE)
 [![Figure Gallery](https://img.shields.io/badge/Figures-11_Publication_Panels-C99A2E.svg)](docs/FIGURES.md)
 [![Reproducibility](https://img.shields.io/badge/FAIR-Track_A_%26_B_Verified-2B4C59.svg)](docs/REPRODUCIBILITY.md)
-[![Zenodo DOI](https://img.shields.io/badge/Zenodo-DOI_Pending-6B706C.svg)](#citation)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25129420.svg)](https://doi.org/10.5281/zenodo.25129420)
 
 [Overview](#overview) &bull; [Auditing Funnel](#the-five-stage-uniform-auditing-funnel) &bull; [Quickstart](#quickstart--5-seconds-on-toy-data) &bull; [Figure Gallery](docs/FIGURES.md) &bull; [Reproducibility](docs/REPRODUCIBILITY.md) &bull; [Citation](#citation)
 

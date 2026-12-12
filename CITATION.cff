@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this auditing framework or any accompanying scripts, please cite this repository and the associated GigaScience manuscript."
 title: "Olive STR-GWAS Auditing and Genomic Prediction Benchmarking Framework"
 version: "1.0.0"
+doi: "10.5281/zenodo.25129420"
 date-released: "2026-12-12"
 license: "MIT"
 repository-code: "https://github.com/mhpakdel96/olive-str-audit-framework"
